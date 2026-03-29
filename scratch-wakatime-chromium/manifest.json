@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Scratch WakaTime",
+  "version": "1.0.0",
+  "description": "Track your Scratch coding time with WakaTime or Hackatime. Professional time-tracking for block-based programmers.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Scratch WakaTime"
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://scratch.mit.edu/projects/*",
+        "https://turbowarp.org/*",
+        "https://llk.github.io/*"
+      ],
+      "js": ["src/content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://scratch.mit.edu/*",
+    "https://api.scratch.mit.edu/*",
+    "https://wakatime.com/*",
+    "https://waka.hackclub.com/*",
+    "https://turbowarp.org/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/scratchHook.js"],
+      "matches": ["https://scratch.mit.edu/*", "https://turbowarp.org/*"]
+    }
+  ]
+}

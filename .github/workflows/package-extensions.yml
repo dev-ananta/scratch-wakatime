@@ -1,0 +1,73 @@
+name: Package Extensions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install CRX packager
+        run: npm install --global crx3
+
+      - name: Read extension version
+        id: version
+        run: |
+          version="$(node -p "require('./scratch-wakatime-chromium/manifest.json').version")"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare output directories
+        run: |
+          mkdir -p dist
+          mkdir -p .tmp
+
+      - name: Package Firefox XPI
+        run: |
+          cd scratch-wakatime-firefox
+          zip -r "../dist/scratch-wakatime-firefox-v${{ steps.version.outputs.value }}.xpi" . \
+            -x "*.DS_Store" -x "__MACOSX/*"
+
+      - name: Prepare Chromium signing key
+        env:
+          CHROMIUM_EXTENSION_KEY: ${{ secrets.CHROMIUM_EXTENSION_KEY }}
+        run: |
+          key_path=".tmp/scratch-wakatime-chromium.pem"
+
+          if [ -n "$CHROMIUM_EXTENSION_KEY" ]; then
+            printf '%s' "$CHROMIUM_EXTENSION_KEY" > "$key_path"
+            echo "Using repository secret CHROMIUM_EXTENSION_KEY"
+          else
+            openssl genrsa -out "$key_path" 2048
+            echo "CHROMIUM_EXTENSION_KEY is not set; generated an ephemeral key for this run"
+          fi
+
+      - name: Package Chromium ZIP and CRX
+        run: |
+          crx3 \
+            -p ".tmp/scratch-wakatime-chromium.pem" \
+            -o "dist/scratch-wakatime-chromium-v${{ steps.version.outputs.value }}.crx" \
+            -z "dist/scratch-wakatime-chromium-v${{ steps.version.outputs.value }}.zip" \
+            scratch-wakatime-chromium
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: scratch-wakatime-packages-v${{ steps.version.outputs.value }}
+          path: dist/*
+          if-no-files-found: error

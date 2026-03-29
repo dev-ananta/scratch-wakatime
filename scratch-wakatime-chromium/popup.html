@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scratch WakaTime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cat-orange: #ff6b35;
+      --cat-orange-dim: #cc4e1f;
+      --scratch-blue: #4c97ff;
+      --scratch-blue-dim: #2776db;
+      --green: #36d399;
+      --red: #f87272;
+      --yellow: #fbbd23;
+      --bg: #0d0d14;
+      --bg2: #14141f;
+      --bg3: #1c1c2e;
+      --border: rgba(255,255,255,0.08);
+      --text: #e8e8f0;
+      --text-dim: rgba(232,232,240,0.5);
+      --radius: 10px;
+    }
+
+    html { width: 340px; }
+
+    body {
+      width: 340px;
+      min-height: 480px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #1a0f2e 0%, #0d1a2e 100%);
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 100px; height: 100px;
+      background: radial-gradient(circle, rgba(255,107,53,0.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--cat-orange), #ff9f1c);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(255,107,53,0.4);
+    }
+
+    .logo-text { flex: 1; }
+    .logo-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #fff;
+    }
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 1px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+      transition: background 0.3s;
+      box-shadow: 0 0 0 0 transparent;
+    }
+    .status-dot.active {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(54,211,153,0.2);
+      animation: pulse 2s infinite;
+    }
+    .status-dot.error { background: var(--red); }
+    .status-dot.idle { background: var(--yellow); }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(54,211,153,0.2); }
+      50% { box-shadow: 0 0 0 6px rgba(54,211,153,0.05); }
+    }
+
+    /* ── Status bar ──────────────────────────────────── */
+    .status-bar {
+      padding: 10px 18px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-text {
+      flex: 1;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .status-text strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .beat-count {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--cat-orange);
+      background: rgba(255,107,53,0.1);
+      padding: 2px 7px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,107,53,0.2);
+    }
+
+    /* ── Tabs ────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-dim);
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      border-bottom: 2px solid transparent;
+      user-select: none;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      color: var(--cat-orange);
+      border-bottom-color: var(--cat-orange);
+    }
+
+    /* ── Content panels ──────────────────────────────── */
+    .panel { display: none; padding: 16px 18px; }
+    .panel.active { display: block; }
+
+    /* ── Form elements ───────────────────────────────── */
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+
+    input[type="text"]:focus, input[type="password"]:focus, select:focus {
+      border-color: var(--cat-orange);
+      box-shadow: 0 0 0 3px rgba(255,107,53,0.1);
+    }
+
+    select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(232,232,240,0.4)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    select option { background: #1c1c2e; }
+
+    input[type="password"] { letter-spacing: 2px; }
+    input[type="password"]::placeholder { letter-spacing: 0; }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+    }
+    .key-row input { flex: 1; }
+
+    .btn-icon {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+    .btn-icon:hover { border-color: var(--cat-orange); color: var(--cat-orange); }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius);
+      font-family: 'Sora', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cat-orange), #ff9f1c);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,107,53,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      width: 100%;
+    }
+    .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    .btn-danger {
+      background: rgba(248,114,114,0.1);
+      border: 1px solid rgba(248,114,114,0.2);
+      color: var(--red);
+    }
+
+    /* ── Toggle ──────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .toggle-label { font-size: 12px; color: var(--text); }
+    .toggle-desc { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+    .toggle {
+      position: relative;
+      width: 38px; height: 22px;
+      flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--bg3);
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      left: 3px; top: 50%;
+      transform: translateY(-50%);
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: all 0.2s;
+    }
+    .toggle input:checked + .toggle-slider {
+      background: rgba(255,107,53,0.2);
+      border-color: var(--cat-orange);
+    }
+    .toggle input:checked + .toggle-slider::before {
+      left: 19px;
+      background: var(--cat-orange);
+    }
+
+    /* ── Stats grid ──────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .stat-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cat-orange);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* ── Project display ─────────────────────────────── */
+    .current-project {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .project-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .project-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-url {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-family: 'Space Mono', monospace;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Alert ───────────────────────────────────────── */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 11px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .alert-warn {
+      background: rgba(251,189,35,0.1);
+      border: 1px solid rgba(251,189,35,0.25);
+      color: var(--yellow);
+    }
+
+    .alert-success {
+      background: rgba(54,211,153,0.1);
+      border: 1px solid rgba(54,211,153,0.25);
+      color: var(--green);
+    }
+
+    .alert-error {
+      background: rgba(248,114,114,0.1);
+      border: 1px solid rgba(248,114,114,0.25);
+      color: var(--red);
+    }
+
+    .alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Log viewer ──────────────────────────────────── */
+    .log-container {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      height: 140px;
+      overflow-y: auto;
+      font-family: 'Space Mono', monospace;
+      font-size: 9.5px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .log-time { color: rgba(255,107,53,0.6); }
+    .log-msg { color: var(--text-dim); }
+
+    /* ── Divider ──────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    /* ── Links ────────────────────────────────────────── */
+    a { color: var(--scratch-blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .help-text {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* ── Spinner ─────────────────────────────────────── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* ── Footer ──────────────────────────────────────── */
+    .footer {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+      background: var(--bg2);
+    }
+
+    .version-badge {
+      font-family: 'Space Mono', monospace;
+      background: var(--bg3);
+      padding: 2px 7px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+    /* ── No project state ────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--text-dim);
+    }
+
+    .empty-state .big-emoji { font-size: 32px; margin-bottom: 8px; }
+    .empty-state p { font-size: 11px; line-height: 1.6; }
+
+    /* ── Notification toast ──────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-icon">🐱</div>
+      <div class="logo-text">
+        <div class="logo-title">Scratch WakaTime</div>
+        <div class="logo-sub">Time tracking for block builders</div>
+      </div>
+      <div class="status-dot" id="statusDot"></div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-text" id="statusText">Loading...</div>
+    <div class="beat-count" id="beatCount">0 ♥</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">📊 Dashboard</div>
+    <div class="tab" data-tab="settings">⚙️ Settings</div>
+    <div class="tab" data-tab="debug">🔍 Debug</div>
+  </div>
+
+  <!-- Dashboard Panel -->
+  <div class="panel active" id="panel-dashboard">
+    <div id="noKeyAlert" class="alert alert-warn" style="display:none">
+      <span class="alert-icon">⚠️</span>
+      <span>No API key set. Go to <strong>Settings</strong> to configure WakaTime.</span>
+    </div>
+
+    <div id="projectSection">
+      <div class="current-project" id="currentProject" style="display:none">
+        <div class="project-icon">🎮</div>
+        <div style="overflow:hidden">
+          <div class="project-name" id="projectName">—</div>
+          <div class="project-url" id="projectUrl">—</div>
+        </div>
+      </div>
+
+      <div id="noProjectState" class="empty-state">
+        <div class="big-emoji">🏗️</div>
+        <p>Open a <strong>Scratch project</strong> to start tracking.<br/>
+        Visit <a href="https://scratch.mit.edu" target="_blank">scratch.mit.edu</a> to begin.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="totalBeats">0</div>
+        <div class="stat-label">Total Heartbeats</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="sessionTime">—</div>
+        <div class="stat-label">Last Activity</div>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Tracking Active</div>
+        <div class="toggle-desc">Pause to stop sending heartbeats</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="trackingToggle" checked />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <a href="https://wakatime.com/dashboard" target="_blank" class="btn btn-ghost btn-sm" style="display:inline-flex;width:100%;margin-bottom:6px">
+      📈 View WakaTime Dashboard
+    </a>
+    <a href="https://waka.hackclub.com" target="_blank" class="btn btn-ghost btn-sm" style="display:inline-flex;width:100%">
+      🏕️ View Hackatime Dashboard
+    </a>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="panel" id="panel-settings">
+    <div class="field">
+      <label>API Service</label>
+      <select id="apiEndpoint">
+        <option value="wakatime">WakaTime (wakatime.com)</option>
+        <option value="hackatime">Hackatime (Hack Club)</option>
+        <option value="custom">Custom Endpoint</option>
+      </select>
+    </div>
+
+    <div class="field" id="customEndpointField" style="display:none">
+      <label>Custom API URL</label>
+      <input type="text" id="customEndpoint" placeholder="https://your-server.com/api/v1" />
+      <div class="help-text">Must be a WakaTime-compatible API endpoint.</div>
+    </div>
+
+    <div class="field">
+      <label>API Key</label>
+      <div class="key-row">
+        <input type="password" id="apiKey" placeholder="waka_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+        <button class="btn-icon" id="toggleKeyVisibility" title="Show/hide key">👁️</button>
+      </div>
+      <div class="help-text">
+        Get your key at <a href="https://wakatime.com/settings/api-key" target="_blank">wakatime.com/settings/api-key</a>
+        or <a href="https://waka.hackclub.com/settings" target="_blank">waka.hackclub.com/settings</a>
+      </div>
+    </div>
+
+    <div id="testResult" style="display:none; margin-bottom:12px"></div>
+
+    <button class="btn btn-ghost btn-sm" id="testBtn" style="margin-bottom:8px">
+      🔌 Test Connection
+    </button>
+
+    <button class="btn btn-primary" id="saveBtn">
+      💾 Save Settings
+    </button>
+
+    <div class="divider"></div>
+
+    <div class="toggle-row" style="border-bottom:none;margin-bottom:0">
+      <div>
+        <div class="toggle-label">Debug Mode</div>
+        <div class="toggle-desc">Log heartbeat activity</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="debugToggle" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Debug Panel -->
+  <div class="panel" id="panel-debug">
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <button class="btn btn-ghost btn-sm" id="refreshLogs" style="flex:1">↻ Refresh</button>
+      <button class="btn btn-sm btn-danger" id="clearLogs" style="flex:1">🗑 Clear</button>
+    </div>
+
+    <div class="log-container" id="logContainer">
+      <div style="color: var(--text-dim); font-size:10px; padding:4px">Loading logs...</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field">
+      <label>Extension Status</label>
+      <div class="stat-card" style="margin-top:4px">
+        <div style="font-size:10px;font-family:monospace;line-height:1.8;color:var(--text-dim)" id="debugInfo">
+          Loading...
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost btn-sm" id="resetStats" style="margin-top:4px">
+      🔄 Reset Statistics
+    </button>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>🐱 Scratch WakaTime</span>
+    <span class="version-badge">v1.0.0</span>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="src/popup.js"></script>
+</body>
+</html>
